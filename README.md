@@ -1,4 +1,7 @@
 # Secure AI Sandbox — GCP Architecture Portfolio
+
+[![Portfolio CI](https://github.com/vanigundu18/secure-ai-sandbox/actions/workflows/ci.yml/badge.svg)](https://github.com/vanigundu18/secure-ai-sandbox/actions/workflows/ci.yml)
+
 **Enterprise AI runtime governance · Google Cloud · Platform engineering**
 
 A hands-on reference implementation for controlling generative AI access in regulated environments. The focus is the engineering path from a small proof of concept to a governed platform: identity, data protection, network boundaries, repeatable infrastructure, release safety, operational visibility and cost controls.
