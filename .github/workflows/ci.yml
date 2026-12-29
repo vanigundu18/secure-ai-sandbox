@@ -49,7 +49,7 @@ jobs:
         run: |
           docker run -d --name gateway --read-only --tmpfs /tmp -p 127.0.0.1:8080:8080 secure-ai-gateway:ci
           trap 'docker logs gateway; docker rm -f gateway' EXIT
-          curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:8080/ready
+          curl --retry 30 --retry-delay 1 --retry-all-errors --connect-timeout 2 --max-time 5 --retry-max-time 45 -fsS http://127.0.0.1:8080/ready
           curl -fsS -H 'Content-Type: application/json' -d '{"prompt":"Explain GKE"}' http://127.0.0.1:8080/v1/query | python -c 'import json,sys; assert json.load(sys.stdin)["model_called"] is False'
       - name: Scan image (fail on fixable High or Critical findings)
         uses: aquasecurity/trivy-action@v0.36.0
