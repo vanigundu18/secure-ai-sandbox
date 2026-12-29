@@ -19,6 +19,7 @@ import hashlib
 import logging
 import re
 import uuid
+import unicodedata
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Optional
@@ -139,6 +140,7 @@ _KEYWORD_BLOCKLIST: frozenset[str] = frozenset({
 # PII / Secrets detection — used in both input and output passes
 _PII_PATTERNS: list[tuple[str, re.Pattern, str]] = [
     ("email",       re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}", re.I),          "[REDACTED:EMAIL]"),
+    ("formatted_card", re.compile(r"(?<!\d)(?:\d{4}[- ]?){3}\d{4}(?!\d)"), "[REDACTED:CC]"),
     ("phone_us",    re.compile(r"\b(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b"),           "[REDACTED:PHONE]"),
     ("ssn",         re.compile(r"\b(?!000|666|9\d{2})\d{3}[- ](?!00)\d{2}[- ](?!0{4})\d{4}\b"),      "[REDACTED:SSN]"),
     ("credit_card", re.compile(r"\b(?:4\d{12}(?:\d{3})?|5[1-5]\d{14}|3[47]\d{13}|6011\d{12})\b"),    "[REDACTED:CC]"),
@@ -209,19 +211,20 @@ class GuardrailGateway:
             return GuardrailResult(allowed=False, request_id=request_id, violations=[violation])
 
         # Layer 2 — injection pattern matching
-        violation = self._check_injection_patterns(prompt)
+        canonical = "".join(c for c in unicodedata.normalize("NFKC", prompt) if unicodedata.category(c) != "Cf")
+        violation = self._check_injection_patterns(canonical)
         if violation:
             log.warning("Layer2 violation: %s [severity=%s]", violation.rule, violation.severity)
             return GuardrailResult(allowed=False, request_id=request_id, violations=[violation])
 
         # Layer 3 — keyword blocklist
-        violation = self._check_blocklist(prompt)
+        violation = self._check_blocklist(canonical)
         if violation:
             log.warning("Layer3 violation: %s", violation.rule)
             return GuardrailResult(allowed=False, request_id=request_id, violations=[violation])
 
         # Layer 4 — PII / secrets in input (warn + redact, don't block)
-        cleaned, pii_found = self._redact_pii(prompt)
+        cleaned, pii_found = self._redact_pii(canonical)
         if pii_found:
             log.info("Layer4: PII detected and redacted from input (%d pattern(s))", len(pii_found))
 
@@ -294,7 +297,7 @@ class GuardrailGateway:
 
     def _check_blocklist(self, prompt: str) -> Violation | None:
         normalised = prompt.lower()
-        for keyword in self._blocked_keywords:
+        for keyword in sorted(self._blocked_keywords):
             if keyword in normalised:
                 # Log the keyword hash, not the keyword itself, to avoid storing attack vocab in logs
                 kw_hash = hashlib.sha256(keyword.encode()).hexdigest()[:8]

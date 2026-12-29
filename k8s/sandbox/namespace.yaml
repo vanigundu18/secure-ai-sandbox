@@ -3,7 +3,7 @@ kind: Namespace
 metadata:
   name: ai-sandbox
   labels:
-    # Maximum security posture — required for executing untrusted AI-generated code
+    # Restricted policy demonstration; no untrusted code runner is supplied
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/enforce-version: latest
     pod-security.kubernetes.io/audit: restricted

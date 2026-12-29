@@ -1,7 +1,7 @@
 # ==============================================================================
 # ARTIFACT REGISTRY
 # Private Docker repository for storing hardened gateway container images.
-# Images are scanned automatically by Container Analysis on push.
+# Container Analysis scanning is optional and may incur charges.
 # ==============================================================================
 
 resource "google_artifact_registry_repository" "gateway_registry" {
@@ -28,22 +28,5 @@ resource "google_artifact_registry_repository" "gateway_registry" {
   }
 }
 
-# Grant the gateway GSA read access to pull its own images
-resource "google_artifact_registry_repository_iam_member" "gateway_registry_reader" {
-  location   = google_artifact_registry_repository.gateway_registry.location
-  repository = google_artifact_registry_repository.gateway_registry.name
-  role       = "roles/artifactregistry.reader"
-  member     = "serviceAccount:${google_service_account.gateway_gsa.email}"
-}
-
-# Grant Cloud Build write access to push images during CI
-resource "google_artifact_registry_repository_iam_member" "cloudbuild_registry_writer" {
-  location   = google_artifact_registry_repository.gateway_registry.location
-  repository = google_artifact_registry_repository.gateway_registry.name
-  role       = "roles/artifactregistry.writer"
-  member     = "serviceAccount:${data.google_project.project.number}@cloudbuild.gserviceaccount.com"
-}
-
-data "google_project" "project" {
-  project_id = var.project_id
-}
+# Image pulls use the GKE node identity, not the workload identity.
+# Grant repository-scoped roles to the actual node and CI identities separately.

@@ -5,12 +5,9 @@ metadata:
   namespace: ai-gateway
   labels:
     app.kubernetes.io/name: guardrail-gateway
-    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/version: "2.0.0"
     app.kubernetes.io/component: gateway
     app.kubernetes.io/part-of: secure-ai-sandbox
-  annotations:
-    # Trigger rolling restart on Secret change (used with Reloader or similar)
-    secret.reloader.stakater.com/reload: "guardrail-gateway-secrets"
 spec:
   replicas: 2
   selector:
@@ -25,7 +22,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: guardrail-gateway
-        app.kubernetes.io/version: "1.0.0"
+        app.kubernetes.io/version: "2.0.0"
       annotations:
         # Prometheus scrape annotations
         prometheus.io/scrape: "true"
@@ -43,9 +40,8 @@ spec:
             matchLabels:
               app.kubernetes.io/name: guardrail-gateway
 
-      # No service account token auto-mounting at pod spec level;
-      # the SA handles token projection for Workload Identity.
-      automountServiceAccountToken: true
+      # Demo pods do not need Kubernetes API credentials.
+      automountServiceAccountToken: false
 
       securityContext:
         runAsNonRoot: true
@@ -58,7 +54,7 @@ spec:
       containers:
         - name: gateway
           # Replace with your actual Artifact Registry path
-          image: us-central1-docker.pkg.dev/<PROJECT_ID>/secure-ai-sandbox-registry/secure-ai-gateway:1.0.0
+          image: us-central1-docker.pkg.dev/<PROJECT_ID>/secure-ai-sandbox-registry/secure-ai-gateway:2.0.0
           imagePullPolicy: Always
           ports:
             - name: http
@@ -66,19 +62,12 @@ spec:
               protocol: TCP
 
           env:
-            - name: ANTHROPIC_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: guardrail-gateway-secrets
-                  key: anthropic-api-key
-            - name: LOG_LEVEL
-              value: "INFO"
-            - name: LOG_JSON
-              value: "true"
-            - name: MAX_PROMPT_LENGTH
-              value: "4000"
+            - name: MODE
+              value: demo
             - name: RATE_LIMIT_PER_MINUTE
-              value: "60"
+              value: "30"
+            - name: MAX_CONCURRENT
+              value: "4"
 
           resources:
             requests:

@@ -27,11 +27,11 @@ pip install -r gateway/requirements.txt
 pip install pytest pytest-cov
 
 # Run tests
-pytest gateway/tests/ -v
-
-# Start the gateway locally (dry-run mode without ANTHROPIC_API_KEY)
 cd gateway
-uvicorn app.main:app --reload --port 8080
+python -m pytest tests/ -v
+
+# Start the gateway locally (explicit no-cost demo mode)
+MODE=demo uvicorn app.main:app --host 127.0.0.1 --port 8080
 ```
 
 ## How to Contribute
@@ -57,7 +57,7 @@ Open a [GitHub Issue](https://github.com/vanigundu18/secure-ai-sandbox/issues) w
 
 4. Ensure all tests pass and coverage does not decrease:
    ```bash
-   pytest gateway/tests/ -v --cov=app --cov-report=term-missing
+   cd gateway && python -m pytest tests/ -v --cov=app --cov-report=term-missing
    ```
 
 5. Open a Pull Request against `main`. Fill in the PR template.

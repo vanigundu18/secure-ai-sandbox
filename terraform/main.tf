@@ -11,10 +11,7 @@ terraform {
       source  = "hashicorp/google"
       version = ">= 5.0.0, < 6.0.0"
     }
-    random = {
-      source  = "hashicorp/random"
-      version = ">= 3.5.0"
-    }
+
   }
 
   # Uncomment and configure for remote state management
@@ -163,7 +160,7 @@ resource "google_container_cluster" "secure_cluster" {
     master_ipv4_cidr_block  = "172.31.0.0/28"
   }
 
-  # Enable Binary Authorization for supply-chain integrity
+  # Requires a separate organization/project attestation policy to enforce trust.
   binary_authorization {
     evaluation_mode = "PROJECT_SINGLETON_POLICY_ENFORCE"
   }
@@ -197,15 +194,9 @@ resource "google_service_account" "gateway_gsa" {
 
 # Grant Vertex AI User role — minimum required to call Model Armor / Gemini endpoints
 resource "google_project_iam_member" "vertex_ai_user" {
+  count = var.enable_vertex ? 1 : 0
   project = var.project_id
   role    = "roles/aiplatform.user"
-  member  = "serviceAccount:${google_service_account.gateway_gsa.email}"
-}
-
-# Grant read-only access to Secret Manager — for Anthropic API key retrieval
-resource "google_project_iam_member" "secret_accessor" {
-  project = var.project_id
-  role    = "roles/secretmanager.secretAccessor"
   member  = "serviceAccount:${google_service_account.gateway_gsa.email}"
 }
 
